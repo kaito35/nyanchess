@@ -168,32 +168,41 @@ class _BoardScreenState extends State<BoardScreen> {
   }
 
   Widget _buildCapturedPiecesRow(List<Piece> pieces, bool isFirstPlayer) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: pieces.map((p) {
-        return GestureDetector(
-          onTap: () {
-            if (isFirstPlayerTurn == isFirstPlayer && !gameOver) {
-              setState(() {
-                selectedCapturedPiece = p;
-                selectedRow = null;
-                selectedCol = null;
-              });
-            }
-          },
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: (selectedCapturedPiece == p) ? Colors.red : Colors.black,
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: pieces.map((p) {
+          return GestureDetector(
+            onTap: () {
+              if (isFirstPlayerTurn == isFirstPlayer && !gameOver) {
+                setState(() {
+                  selectedCapturedPiece = p;
+                  selectedRow = null;
+                  selectedCol = null;
+                });
+              }
+            },
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: selectedCapturedPiece == p ? Colors.lightBlue.shade100 : Colors.grey.shade200,
+                borderRadius: BorderRadius.circular(8),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.2),
+                    spreadRadius: 1,
+                    blurRadius: 3,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              borderRadius: BorderRadius.circular(4),
+              child: Text(p.symbol, style: const TextStyle(fontSize: 20)),
             ),
-            child: Text(p.symbol, style: const TextStyle(fontSize: 20)),
-          ),
-        );
-      }).toList(),
+          );
+        }).toList(),
+      ),
     );
   }
 
@@ -218,10 +227,11 @@ class _BoardScreenState extends State<BoardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("にゃんチェス"),
+        title: const Text("にゃんチェス", style: TextStyle(color: Colors.white)),
+        backgroundColor: Colors.brown.shade800,
         actions: [
           IconButton(
-            icon: const Icon(Icons.restart_alt),
+            icon: const Icon(Icons.restart_alt, color: Colors.white),
             onPressed: _resetGame,
           ),
           Padding(
@@ -231,43 +241,61 @@ class _BoardScreenState extends State<BoardScreen> {
                 gameOver
                     ? winnerMessage ?? ""
                     : (isFirstPlayerTurn ? "先手の番 🐱" : "後手の番 🐱"),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
               ),
             ),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          _buildCapturedPiecesRow(capturedPiecesSecondPlayer, false),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: GridView.builder(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: columns,
-                  childAspectRatio: 1.0,
-                  crossAxisSpacing: 4,
-                  mainAxisSpacing: 4,
-                ),
-                itemCount: rows * columns,
-                itemBuilder: (context, index) {
-                  int row = index ~/ columns;
-                  int col = index % columns;
-                  return GestureDetector(
-                    onTap: () => onCellTap(row, col),
-                    child: CellWidget(
-                      piece: board[row][col],
-                      isSelected: (row == selectedRow && col == selectedCol),
-                      isHighlight: _shouldHighlight(row, col),
+      body: Container(
+        decoration: BoxDecoration(
+          color: Colors.brown.shade100,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _buildCapturedPiecesRow(capturedPiecesSecondPlayer, false),
+            const SizedBox(height: 16),
+            Center(
+              child: AspectRatio(
+                aspectRatio: 3 / 4, // 3x4のボードに合わせてアスペクト比を設定
+                child: Container(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.black, width: 2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      childAspectRatio: 1.0,
+                      crossAxisSpacing: 0,
+                      mainAxisSpacing: 0,
                     ),
-                  );
-                },
+                    itemCount: rows * columns,
+                    itemBuilder: (context, index) {
+                      int row = index ~/ columns;
+                      int col = index % columns;
+                      bool isEven = (row + col) % 2 == 0;
+                      return GestureDetector(
+                        onTap: () => onCellTap(row, col),
+                        child: CellWidget(
+                          piece: board[row][col],
+                          isSelected: (row == selectedRow && col == selectedCol),
+                          isHighlight: _shouldHighlight(row, col),
+                          isDark: !isEven,
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
-          ),
-          _buildCapturedPiecesRow(capturedPiecesFirstPlayer, true),
-        ],
+            const SizedBox(height: 16),
+            _buildCapturedPiecesRow(capturedPiecesFirstPlayer, true),
+          ],
+        ),
       ),
     );
   }
